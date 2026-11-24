@@ -329,6 +329,22 @@ hl.bind(
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set +10%"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 10%-"), { locked = true, repeating = true })
 
+-- ── Voice dictation (Vocalinux) ────────────────────────────────────────────
+-- Wayland has no X11-style global key grab, so Vocalinux exposes its
+-- start/stop on D-Bus (com.vocalinux.Vocalinux) plus a CLI trigger that
+-- forwards to the running instance and exits. That is the intended path for
+-- its Settings → Keyboard Shortcuts → "External Activation (Desktop
+-- Shortcut)" switch.
+--
+-- Turn that switch on: with the app's built-in evdev listener active, an F6
+-- shortcut is either grabbed and consumed before Hyprland ever sees it (when
+-- /dev/uinput is writable) or delivered to both readers, which toggles twice
+-- and cancels itself out. The switch also drops the `input` group requirement.
+hl.bind("F6", hl.dsp.exec_cmd("vocalinux --toggle"))
+-- Push-to-talk instead of toggle: --start on press, --stop on release.
+-- hl.bind("F6", hl.dsp.exec_cmd("vocalinux --start"))
+-- hl.bind("F6", hl.dsp.exec_cmd("vocalinux --stop"), { release = true })
+
 -- ── Application launchers ──────────────────────────────────────────────────
 hl.bind(mod .. " + B", hl.dsp.exec_cmd("brave"))
 hl.bind(mod .. " + N", hl.dsp.exec_cmd("upnote"))
