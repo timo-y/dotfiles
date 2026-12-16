@@ -90,12 +90,33 @@ declare -a CORE_PACKAGES_DEBIAN=("xz-utils")
 declare -a CORE_PACKAGES_FEDORA=("xz")
 # Desktop deps that need hardware access or system daemons (pactl/libpulse,
 # X-session helpers, NM tray, wayland session lock, polkit agent) belong here.
-# Pure user-space tools (dex, dmenu, feh, flameshot, pavucontrol, libnotify,
-# swaybg) live in timosDesktopPackages in config.nix instead.
-declare -a DESKTOP_PACKAGES=("ghostty" "curl" "xdg-utils" "i3lock" "xss-lock" "swaylock")
-declare -a DESKTOP_PACKAGES_ARCH=("libpulse" "network-manager-applet" "polkit-gnome" "dunst" "hyprlock" "hypridle")
-declare -a DESKTOP_PACKAGES_DEBIAN=("pulseaudio-utils" "network-manager-gnome" "policykit-1-gnome")
-declare -a DESKTOP_PACKAGES_FEDORA=("pulseaudio-utils" "NetworkManager-applet" "polkit-gnome")
+# Pure user-space tools (dmenu, feh, flameshot, pavucontrol, libnotify, swaybg)
+# live in timosDesktopPackages in config.nix instead.
+#
+# Entries below are also duplicated in config.nix on purpose: the nix profile is
+# optional (`nix-env` may be absent or broken), and the session must still work
+# from the distro package only. Same package name on all three distros unless
+# an override array says otherwise.
+declare -a DESKTOP_PACKAGES=(
+    "ghostty" "curl" "xdg-utils" "i3lock" "xss-lock" "swaylock"
+    # referenced by the i3/hyprland binds and bar modules
+    "alacritty" "brightnessctl" "pamixer" "redshift" "wofi"
+    # `dex --autostart` in every WM's session start (missing = no XDG autostart)
+    "dex"
+)
+declare -a DESKTOP_PACKAGES_ARCH=("libpulse" "network-manager-applet" "polkit-gnome" "dunst" "hyprlock" "hypridle" "python-requests")
+declare -a DESKTOP_PACKAGES_DEBIAN=("pulseaudio-utils" "network-manager-gnome" "policykit-1-gnome" "python3-requests")
+declare -a DESKTOP_PACKAGES_FEDORA=("pulseaudio-utils" "NetworkManager-applet" "polkit-gnome" "python3-requests")
+
+# NOT installed here — AUR/user apps the configs launch by name. Install these
+# by hand (AUR helper, flatpak, vendor repo):
+#   brave  discord  betterbird  upnote  1password
+#   vocalinux (dictation, see the F6 bind in hyprland.lua)
+#
+# Fonts are not guaranteed at the same package name across distros:
+#   GeistMono Nerd Font  -> timosDesktopPackages (nerd-fonts.geist-mono)
+#   Font Awesome (i3status icons = "awesome4") -> timosDesktopPackages (font-awesome)
+# Arch: pacman -S ttf-font-awesome   Debian: fonts-font-awesome   Fedora: fontawesome-fonts
 
 ((I=I+1))
 echo "[Step $I/$TOTAL_STEPS] Installing packages via native package manager..."

@@ -50,13 +50,14 @@ tooltip {
 
 #custom-power_profile,
 #custom-weather,
-#window,
+#custom-window,
 #clock,
 #battery,
 #pulseaudio,
 #network,
 #bluetooth,
-#temperature,
+#cpu,
+#memory,
 #workspaces,
 #tray,
 #backlight {
@@ -68,11 +69,12 @@ tooltip {
     border: 1px solid #181825;
 }
 
-#temperature {
+#cpu {
     border-radius: 10px 0px 0px 10px;
 }
 
-#temperature.critical {
+#cpu.critical,
+#memory.critical {
     color: #eba0ac;
 }
 
@@ -99,11 +101,20 @@ tooltip {
     border-right: 0px;
 }
 
-#window {
+#custom-window {
     border-radius: 10px;
     margin-left: 60px;
     margin-right: 60px;
 }
+
+/* maximized (mod+F) or real fullscreen: orange + CAPS, upper-cased by
+   ~/.config/waybar/scripts/waybar-window.py */
+#custom-window.maximized,
+#custom-window.fullscreen {
+    color: #fab387;
+}
+
+
 
 #clock {
     color: #fab387;

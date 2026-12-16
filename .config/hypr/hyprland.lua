@@ -142,38 +142,29 @@ hl.on("hyprland.start", function()
 	-- i3: exec --no-startup-id dex --autostart --environment i3
 	--
 	-- Hyprland never reads XDG autostart entries on its own, so every app that
-	-- only ships a ~/.config/autostart/*.desktop file (1Password, Proton Mail
-	-- Bridge, gnome-keyring, caffeine, …) silently never starts without dex.
-	-- dex lives in ~/.nix-profile/bin. The session PATH is fixed at the top of
-	-- this file, but keep the explicit prefix here so autostart still works if
-	-- Hyprland is ever started with a PATH that bypasses hl.env.
+	-- only ships a ~/.config/autostart/*.desktop file (Proton Mail Bridge, other
+	-- vendor apps) silently never starts without dex. Most /etc/xdg/autostart
+	-- entries are filtered out by their `OnlyShowIn=GNOME;KDE;…` lines under
+	-- `--environment Hyprland`; of the system ones only caffeine,
+	-- xdg-user-dirs-update, snap's userd and nm-applet (masked in
+	-- ~/.config/autostart/nm-applet.desktop) apply. Everything else the session
+	-- needs is started explicitly below.
+	--
+	-- dex is installed by setup.sh (DESKTOP_PACKAGES) and by config.nix. It may
+	-- live in ~/.nix-profile/bin, so keep the explicit PATH prefix here even
+	-- though hl.env() already fixed the session PATH.
 	hl.exec_cmd('env PATH="$HOME/.nix-profile/bin:$PATH" dex --autostart --environment Hyprland')
 
 	-- Optional session startup hook (skip cleanly if it does not exist).
 	hl.exec_cmd("[ -f ~/.desktop-session/startup ] && bash ~/.desktop-session/startup")
 
 	-- Bar (waybar stands in for i3bar/i3status-rs), notifications, tray.
-	-- A host overlay may ship ~/.config/waybar/host.jsonc (a full config that
-	-- includes the shared config.jsonc) to drop modules for hardware the
-	-- machine does not have, e.g. bluetooth/backlight on the desktop. Resolve
-	-- it in Lua (like the host.d/*.lua overlays) instead of a shell `exec`
-	-- chain: with `exec`, a Waybar that exits on a bad host config would leave
-	-- the session without a bar and never reach the fallback.
-	local waybar_bin = "waybar"
-	local nix_waybar = nix_profile_bin .. "/waybar"
-	local nix_waybar_fh = io.open(nix_waybar, "r")
-	if nix_waybar_fh then
-		nix_waybar_fh:close()
-		waybar_bin = nix_waybar
-	end
-	local waybar = waybar_bin
-	local waybar_host = home .. "/.config/waybar/host.jsonc"
-	local waybar_host_fh = io.open(waybar_host, "r")
-	if waybar_host_fh then
-		waybar_host_fh:close()
-		waybar = waybar_bin .. ' -c "' .. waybar_host .. '" || ' .. waybar_bin
-	end
-	hl.exec_cmd(waybar)
+	-- ~/.config/waybar/launch.sh owns the host-overlay decision: it starts
+	-- waybar with host.jsonc when the machine has one (dropping modules for
+	-- hardware it lacks, e.g. bluetooth/backlight on the desktop), otherwise
+	-- with the shared config.jsonc. Keep the same command in mind when
+	-- restarting by hand — a bare `waybar` restores the modules a host dropped.
+	hl.exec_cmd(home .. "/.config/waybar/launch.sh")
 	hl.exec_cmd("dunst")
 	-- `--indicator` (AppIndicator/SNI) is the only tray mode Waybar displays;
 	-- the bare `nm-applet` from /etc/xdg/autostart paints an XEmbed icon Waybar
@@ -197,6 +188,12 @@ hl.on("hyprland.start", function()
 	-- package) is enabled too; lock_cmd in hypridle.conf guards the lock itself.
 	hl.exec_cmd("pidof hypridle >/dev/null || hypridle")
 
+	-- Vocalinux dictation: keep a tray instance running so the F6 bind's
+	-- `vocalinux --toggle` D-Bus trigger has something to control.
+	hl.exec_cmd("vocalinux --start-minimized")
+	-- Proton Mail Bridge: background IMAP/SMTP daemon + tray icon, no window.
+	hl.exec_cmd("protonmail-bridge --no-window")
+
 	-- Applications, pinned to their workspaces like the i3 autostart block.
 	-- NOTE: exec rules are validated *when the handler runs*, not by
 	-- `hyprland --verify-config` (which never fires hyprland.start). There is no
@@ -219,6 +216,9 @@ end)
 -- ── Terminal ───────────────────────────────────────────────────────────────
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(term("-e tmux")))
 hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd(term("-e nvim .")))
+
+-- ── File manager ───────────────────────────────────────────────────────────
+hl.bind(mod .. " + E", hl.dsp.exec_cmd("thunar"))
 
 -- ── Kill focused window ────────────────────────────────────────────────────
 hl.bind(mod .. " + SHIFT + Q", hl.dsp.window.close())

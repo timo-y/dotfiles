@@ -12,12 +12,13 @@
         "hyprland/workspaces"
     ],
     "modules-center": [
-        "hyprland/window"
+        "custom/window"
     ],
     "modules-right": [
         "network",
         "bluetooth",
-        "temperature",
+        "cpu",
+        "memory",
         "custom/power_profile",
         "battery",
         "backlight",
@@ -25,15 +26,42 @@
         "pulseaudio#microphone",
         "tray"
     ],
-    "hyprland/window": {
-        "format": "{}"
+    "custom/window": {
+        //focused window title; title goes orange + CAPS when the window is
+        //maximized/fullscreen (hyprland/window cannot report that state)
+        "exec": "~/.config/waybar/scripts/waybar-window.py",
+        "return-type": "json",
+        "interval": 1,
+        "tooltip": true
     },
     "hyprland/workspaces": {
         "disable-scroll": true,
         "all-outputs": true,
         "on-click": "activate",
-        "sort-by-number": true
+        "sort-by-number": true,
         // no "persistent-workspaces": only non-empty workspaces are shown
+        // One glyph per window inside the workspace button ({windows}), so a
+        // maximized window still shows what else sits on that workspace. Glyphs
+        // come from the Nerd Font, so they need neither an icon theme nor a
+        // working SVG loader — unlike workspace-taskbar's per-window app images,
+        // which stayed blank on Waybar 0.16.0 + Hyprland 0.57 even with a
+        // minimal config, Papirus installed and librsvg present (tray icons,
+        // which use the same GTK image path, render fine). Keep text mode until
+        // that is fixed upstream.
+        "format": "{name} {windows}",
+        "format-window-separator": " ",
+        "max-windows": 6,
+        "window-rewrite": {
+            "class<com.mitchellh.ghostty>": "\uf120",  // terminal
+            "class<(brave-browser|thorium)>": "\uf0ac", // browser
+            "class<discord>": "\uf66f",
+            "class<(eu.betterbird.Betterbird|thunderbird)>": "\uf0e0",
+            "class<(steam|heroic)>": "\uf11b",
+            "class<thunar>": "\uf07b",
+            "class<(mpv|vlc)>": "\uf04b",
+            "class<keepassxc>": "\uf023"
+        },
+        "window-rewrite-default": "\uf2d0"
     },
     "custom/power_profile": {
         //shows the current power profile and switches to next on click
@@ -126,11 +154,23 @@
         "on-scroll-down": "pamixer --default-source -d 5",
         "scroll-step": 5
     },
-    "temperature": {
-        "thermal-zone": 1,
-        "format": "{temperatureC}°C ",
-        "critical-threshold": 27,
-        "format-critical": "{temperatureC}°C "
+    "cpu": {
+        //replaces the old CPU temperature readout: usage, not degrees
+        "format": "CPU {usage}%",
+        "interval": 2,
+        "states": {
+            "warning": 50,
+            "critical": 90
+        }
+    },
+    "memory": {
+        "format": "RAM {percentage}%",
+        "interval": 4,
+        "tooltip-format": "{used:0.1f}GiB / {total:0.1f}GiB",
+        "states": {
+            "warning": 80,
+            "critical": 95
+        }
     },
     "network": {
         // "interface": "wlp2*", // (Optional) To force the use of this interface
